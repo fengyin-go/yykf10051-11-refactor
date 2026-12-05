@@ -29,3 +29,18 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class SettlementPayload(BaseModel):
+    """分项办结入参：回执编号 + 申报施工范围 + 分项名称，登记/确认/撤回契约不变。"""
+
+    receipt_no: str = ""
+    scope: str = ""
+    subitem: str = ""
+
+
+class TakeoverResult(BaseModel):
+    ok: bool
+    message: str
+    effective: list[dict[str, Any]] = Field(default_factory=list)
+    pending_review: list[dict[str, Any]] = Field(default_factory=list)

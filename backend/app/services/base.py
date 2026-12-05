@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from app import confirmation
 from app.store import store
 
 
@@ -73,7 +74,8 @@ class BaseModuleService:
         entry = store.find(self.MODULE, entry_id)
         if entry is None:
             return None, f"{self.ENTITY} {entry_id} 不存在或已归档"
-        target = self.ACTION_RULES.get(action)
+        # 第一步：把应用动作译成业务确认的候选状态（养护/验收共用同一条路由）。
+        target = confirmation.candidate_status(self.ACTION_RULES, action)
         if target is None:
             return None, f"动作「{action}」不属于{self.MODULE}可执行范围"
         hold = self.ACTION_HOLD
@@ -87,6 +89,8 @@ class BaseModuleService:
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
+        # 第二步：最终落账职责交给共享确认内核，各模块只写各自的清单。
+        confirmation.post_confirmation(self.MODULE, entry, action, target)
         self.after_action(entry, action)
         return entry, f"{self.ENTITY}已{action}"
 

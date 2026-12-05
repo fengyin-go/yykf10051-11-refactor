@@ -1,6 +1,13 @@
 import { request } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
+import type {
+  ActionResult,
+  EntryRow,
+  OverviewResult,
+  PageResult,
+  ReceiptView,
+  TakeoverReport,
+} from '@/data/types'
 
 export { moduleMeta }
 
@@ -66,5 +73,31 @@ export async function downloadEntries(
 export async function loadOverview(): Promise<OverviewResult> {
   const response = await request('/api/overview')
   if (!response.ok) throw new Error('运营概览读取失败')
+  return await response.json()
+}
+
+/** 查询方案当前可独立结清的合格回执，以及撤回后等待重新领用的待复核范围。 */
+export async function loadReceipts(repairId: number): Promise<ReceiptView> {
+  const response = await request(`/api/repair/${repairId}/receipts`)
+  if (!response.ok) throw new Error('合格回执读取失败')
+  return await response.json()
+}
+
+/** 分项办结：按实地回执核验确切施工范围后结清，结果只落到养护方案清单。 */
+export async function settleSubitem(
+  repairId: number,
+  payload: { receipt_no: string; scope: string; subitem: string },
+): Promise<ActionResult> {
+  const response = await request(`/api/repair/${repairId}/settle`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return await response.json()
+}
+
+/** 新版接管：对已受理未生效的验收签字/撤回按当前候选状态统一办结。 */
+export async function takeoverAcceptance(): Promise<TakeoverReport> {
+  const response = await request('/api/repair/accept-takeover', { method: 'POST' })
+  if (!response.ok) throw new Error('统一接管办结失败')
   return await response.json()
 }
